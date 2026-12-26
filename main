@@ -1,3 +1,4 @@
+-- frxcture wuz here
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
@@ -14046,10 +14047,7 @@ end)(nil, nil, nil)
 NATIVE[66] = (function(vm, vm2, vm3, vm4, vm5)
 	return function(ups, _2, _3)
 		local up1 = ups[1]
-		-- Roblox throws the stretch away when a camera axis is scaled much past ~1.2x, so the
-		-- larger axis is never scaled above 1. Instead both axes are divided by it and the field
-		-- of view is narrowed by the same factor, which gives the identical picture.
-		-- applied_fov / base_fov remember what we set so the zoom never stacks frame over frame.
+
 		local applied_fov, base_fov = nil, nil
 		local function restore_fov(camera)
 			if camera and applied_fov and base_fov and math.abs(camera.FieldOfView - applied_fov) < 0.001 then
@@ -29207,6 +29205,7 @@ return (function(...)
 									if not r2_6 then
 										return r3, r10
 									end
+                  -- frxcture wuz here
 									local fn_value_e = type
 									local r2_4 = fn_value_e(r10.items)
 									local r2_3 = r2_4 == "table"
@@ -29940,8 +29939,7 @@ return (function(...)
 							clone_b.flag = "RapidBody_enabled"
 							clone_b.default = false
 							clone_b.callback = function(...)
-								-- rapid body is handled in the character rotation hook now (it jitters the body instead of
-								-- spinning it), so just remove the old spinning BodyAngularVelocity if one is still around
+
 								local character = LocalPlayer.Character
 								local humanoid_root_part = character and character:FindFirstChild("HumanoidRootPart")
 								local old_spin = humanoid_root_part and humanoid_root_part:FindFirstChild("B0dy232")
@@ -30145,7 +30143,7 @@ return (function(...)
 								toggle_b.layout = 0
 								toggle_b.default = ""
 								toggle_b.placeholder = "id... (ex: 4049646104)"
-								local flags_b_ref_23 = flags_b
+								local flags_b_ref_23 = flags_b 
 								toggle_b.callback = function(...)
 									if not (flags_b_ref_23.anim_preset ~= HubState.ANIM_CUSTOM) then
 										task.spawn(HubState.anim_changed)
@@ -37930,7 +37928,7 @@ return (function(...)
 									end
 
 									if math_floor_precision_b_ref then
-										-- reset anything the previous preset touched that the new preset doesn't override
+
 										local reset_values: any = {}
 										for key in pairs(math_floor_precision_b_ref) do
 											if preset[key] == nil and c202[key] ~= nil then
@@ -49957,7 +49955,7 @@ return (function(...)
 														transparency = flags_b_ref_193.viewmodel_wire_color.Transparency
 													end
 													wire.Transparency = transparency or 0
-													-- "Lines" mode keeps its segments, so redraw them with the new color
+
 													if record.lines then
 														wire:Clear()
 														for index = 1, #record.lines do
@@ -55402,7 +55400,7 @@ return (function(...)
 											local r25
 											local parent
 											parent, r25, r26, r27, image, r29_3 = ...
-											local mode = HubState.cosmetic_ui.mode
+											local mode = HubState.cosmetic_ui_build_mode or HubState.cosmetic_ui.mode
 											vC_1 = 405695405
 											local fn_value_b = HubState.target_hud_new
 											local gui = {}
@@ -55663,6 +55661,99 @@ return (function(...)
 												end
 											end
 										end
+										HubState.cosmetic_ui_slot_advance = function(mode, weapon, budget)
+											local ui = HubState.cosmetic_ui
+											local finished = if mode == "skin" then ui.cosmetic_slots.skin[weapon] else ui.cosmetic_slots[mode]
+											if finished then
+												return finished
+											end
+											local jobs = ui.slot_jobs
+											if not jobs then
+												jobs = {}
+												ui.slot_jobs = jobs
+											end
+											local key = if mode == "skin" then "skin:" .. tostring(weapon) else mode
+											local job = jobs[key]
+											if not job then
+												local cache = HubState.cosmetic_changer_build_cache()
+												local names
+												if mode == "skin" then
+													names = table.clone(cache.skin[weapon] or {})
+													table.insert(names, 1, weapon)
+												else
+													names = cache[mode] or {}
+												end
+												job = { names = names, slots = {}, index = 0 }
+												jobs[key] = job
+											end
+											local previous = HubState.cosmetic_ui_build_mode
+											HubState.cosmetic_ui_build_mode = mode
+											local built = 0
+											while job.index < #job.names and built < budget do
+												job.index += 1
+												built += 1
+												local name = job.names[job.index]
+												local ok, button = pcall(HubState.cosmetic_ui_slot, ui.cosmetic_grid, weapon, name, false)
+												if ok and button then
+													button.LayoutOrder = job.index
+													button.Visible = false
+													button.Activated:Connect(function()
+														HubState.cosmetic_ui_pick(name)
+													end)
+													job.slots[name] = button
+												end
+											end
+											HubState.cosmetic_ui_build_mode = previous
+											if job.index < #job.names then
+												return nil
+											end
+											if mode == "skin" then
+												ui.cosmetic_slots.skin[weapon] = job.slots
+											else
+												ui.cosmetic_slots[mode] = job.slots
+											end
+											jobs[key] = nil
+											return job.slots
+										end
+										HubState.cosmetic_ui_prebuild = function()
+											local ui = HubState.cosmetic_ui
+											local gui = ui.gui
+											if not gui or ui.prebuilt_for == gui then
+												return
+											end
+											ui.prebuilt_for = gui
+											task.spawn(function()
+												task.wait(1)
+												local function alive()
+													return HubState.cosmetic_ui.gui == gui and gui.Parent ~= nil
+												end
+												local queue = {}
+												for _, mode in ipairs(HubState.COSMETIC_CHANGER_KINDS) do
+													if mode ~= "skin" then
+														queue[#queue + 1] = { mode }
+													end
+												end
+												local weapons_ok, weapons = pcall(HubState.cosmetic_changer_weapons)
+												if weapons_ok and type(weapons) == "table" then
+													for _, weapon_name in ipairs(weapons) do
+														queue[#queue + 1] = { "skin", weapon_name }
+													end
+												end
+												for _, job in ipairs(queue) do
+													while alive() do
+														local ok, finished = pcall(HubState.cosmetic_ui_slot_advance, job[1], job[2], 4)
+														if not ok or finished then
+															break
+														end
+														task.wait()
+													end
+													if not alive() then
+														return
+													end
+													task.wait()
+												end
+											end)
+										end
 										HubState.cosmetic_ui_update = function(...)
 											local cosmetic_ui_ref = HubState.cosmetic_ui
 											local gui = cosmetic_ui_ref.gui
@@ -55706,49 +55797,7 @@ return (function(...)
 															r24 = cosmetic_ui_ref.cosmetic_slots[mode]
 														until true
 														if not r24 then
-															local r2_27
-															local weapon
-															repeat
-																local r3_14 = HubState.cosmetic_changer_build_cache()
-																weapon = cosmetic_ui_ref.weapon
-																if mode ~= "skin" then
-																	r2_27 = r3_14[mode]
-																	if r2_27 then
-																		break
-																	end
-																	r2_27 = {}
-																else
-																	local clone = table.clone
-																	local r5_8 = r3_14.skin[weapon]
-																	if not r5_8 then
-																		r5_8 = {}
-																	end
-																	r2_27 = clone(r5_8)
-																	table.insert(r2_27, 1, weapon)
-																end
-															until true
-															r24 = {}
-															for layout_order, r6_2 in ipairs(r2_27) do
-																local gui_b = HubState.cosmetic_ui_slot(
-																	cosmetic_ui_ref.cosmetic_grid,
-																	weapon,
-																	r6_2,
-																	false
-																)
-																gui_b.LayoutOrder = layout_order
-																gui_b.Visible = false
-																local activated = gui_b.Activated
-																local connect = activated.Connect
-																connect(activated, function(...)
-																	HubState.cosmetic_ui_pick(r6_2)
-																end)
-																r24[r6_2] = gui_b
-															end
-															if mode ~= "skin" then
-																cosmetic_ui_ref.cosmetic_slots[mode] = r24
-															else
-																cosmetic_ui_ref.cosmetic_slots.skin[weapon] = r24
-															end
+															r24 = HubState.cosmetic_ui_slot_advance(mode, cosmetic_ui_ref.weapon, math.huge)
 														end
 														local fn_value_c = pairs
 														local weapon_slots = cosmetic_ui_ref.weapon_slots
@@ -56425,7 +56474,7 @@ return (function(...)
 												padding(sort_order, layout_order)
 												local modeRow = HubState.target_hud_new("Frame", {
 													BackgroundTransparency = 1,
-													Size = UDim2.new(1, 0, 0, 32),
+													Size = UDim2.new(1, 0, 0, 22),
 													LayoutOrder = HubState.cosmetic_ui_next(),
 													ZIndex = 5,
 													Parent = from_scale,
@@ -56433,7 +56482,6 @@ return (function(...)
 												HubState.cosmetic_ui_text("TextLabel", {
 													BackgroundTransparency = 1,
 													Size = UDim2.new(1, -210, 1, 0),
-													TextSize = 15,
 													Text = "cosmetic type",
 													TextXAlignment = Enum.TextXAlignment.Left,
 													Parent = modeRow,
@@ -56441,33 +56489,33 @@ return (function(...)
 												padding = HubState.cosmetic_ui_button
 												size = cosmetic_ui_ref.mode
 												weapon_box = padding
-												weapon_box = weapon_box(modeRow, size, UDim2.new(0, 200, 0, 32))
+												weapon_box = weapon_box(modeRow, size, UDim2.new(0, 200, 0, 22))
 												weapon_box.AnchorPoint = Vector2.new(1, 0)
 												weapon_box.Position = UDim2.new(1, 0, 0, 0)
 												cosmetic_ui_ref.mode_button = weapon_box
 												cosmetic_ui_ref.mode_button.TextXAlignment = Enum.TextXAlignment.Left
-												cosmetic_ui_ref.mode_button.TextSize = 15
 												HubState.target_hud_new("UIPadding", {
-													PaddingLeft = UDim.new(0, 11),
-													PaddingRight = UDim.new(0, 30),
+													PaddingLeft = UDim.new(0, 7),
+													PaddingRight = UDim.new(0, 24),
 													Parent = cosmetic_ui_ref.mode_button,
 												})
 												local indicator = HubState.target_hud_new("Frame", {
 													AnchorPoint = Vector2.new(1, 0.5),
 													BackgroundTransparency = 1,
-													Position = UDim2.new(1, -11, 0.5, 0),
-													Size = UDim2.fromOffset(14, 14),
+													Position = UDim2.new(1, -8, 0.5, 0),
+													Rotation = 180,
+													Size = UDim2.fromOffset(12, 12),
 													ZIndex = 7,
 													Parent = cosmetic_ui_ref.mode_button,
 												})
-												for _, arm in ipairs({ { -3, 40 }, { 3, -40 } }) do
+												for _, arm in ipairs({ { -2, 40 }, { 2, -40 } }) do
 													HubState.cosmetic_ui_track(
 														HubState.target_hud_new("Frame", {
 															AnchorPoint = Vector2.new(0.5, 0.5),
 															BorderSizePixel = 0,
 															Position = UDim2.new(0.5, arm[1], 0.5, -1),
 															Rotation = arm[2],
-															Size = UDim2.fromOffset(9, 2),
+															Size = UDim2.fromOffset(7, 2),
 															ZIndex = 8,
 															Parent = indicator,
 														}),
@@ -56496,9 +56544,9 @@ return (function(...)
 												layout_order = layout_order()
 												gui.LayoutOrder = layout_order
 												gui.Visible = false
-												gui.ZIndex = 100
+												gui.ZIndex = 5000
 												gui.AnchorPoint = Vector2.new(1, 0)
-												gui.Position = UDim2.new(1, 0, 0, 36)
+												gui.Position = UDim2.new(1, 0, 0, 26)
 												gui.Parent = modeRow
 												part = "Frame"
 												instance_c = padding
@@ -56534,9 +56582,8 @@ return (function(...)
 												local connect = mode
 												fn_value_e = fn_value_e(parent_b, connect)
 												fn_value_e.LayoutOrder = layout_order_b
-												fn_value_e.ZIndex = 101
-												fn_value_e.Size = UDim2.new(1, 0, 0, 30)
-												fn_value_e.TextSize = 15
+												fn_value_e.ZIndex = 5001
+												fn_value_e.Size = UDim2.new(1, 0, 0, 22)
 												cosmetic_ui_ref.mode_options[mode] = fn_value_e
 												HubState.cosmetic_ui_track(fn_value_e, "TextColor3", "muted")
 												fn_value_e.BackgroundTransparency = 1
@@ -56546,7 +56593,7 @@ return (function(...)
 													optionStroke.Enabled = false
 												end
 												HubState.target_hud_new("UIPadding", {
-													PaddingLeft = UDim.new(0, 11),
+													PaddingLeft = UDim.new(0, 7),
 													Parent = fn_value_e,
 												})
 												R_1[5] = fn_value_e.Activated
@@ -56587,6 +56634,9 @@ return (function(...)
 														return
 													end
 													cosmetic_ui_ref.mode_popup_open = false
+													if cosmetic_ui_ref.mode_catcher then
+														cosmetic_ui_ref.mode_catcher.Visible = false
+													end
 													if cosmetic_ui_ref.mode_indicator_tween then
 														cosmetic_ui_ref.mode_indicator_tween:Cancel()
 													end
@@ -56598,7 +56648,7 @@ return (function(...)
 																Enum.EasingStyle.Cubic,
 																Enum.EasingDirection.Out
 															),
-															{ Rotation = 0 }
+															{ Rotation = 180 }
 														)
 														cosmetic_ui_ref.mode_indicator_tween:Play()
 													end
@@ -56637,6 +56687,28 @@ return (function(...)
 														return
 													end
 													cosmetic_ui_ref.mode_popup_open = true
+													local catcher = cosmetic_ui_ref.mode_catcher
+													if not catcher and cosmetic_ui_ref.gui then
+														catcher = HubState.target_hud_new("TextButton", {
+															AutoButtonColor = false,
+															BackgroundTransparency = 1,
+															BorderSizePixel = 0,
+															Text = "",
+															Size = UDim2.fromScale(1, 1),
+															ZIndex = 4999,
+															Visible = false,
+															Parent = cosmetic_ui_ref.gui,
+														})
+														catcher.Activated:Connect(function()
+															if cosmetic_ui_ref.close_mode_popup then
+																cosmetic_ui_ref.close_mode_popup()
+															end
+														end)
+														cosmetic_ui_ref.mode_catcher = catcher
+													end
+													if catcher then
+														catcher.Visible = true
+													end
 													if cosmetic_ui_ref.mode_indicator_tween then
 														cosmetic_ui_ref.mode_indicator_tween:Cancel()
 													end
@@ -56648,7 +56720,7 @@ return (function(...)
 																Enum.EasingStyle.Cubic,
 																Enum.EasingDirection.Out
 															),
-															{ Rotation = 180 }
+															{ Rotation = 0 }
 														)
 														cosmetic_ui_ref.mode_indicator_tween:Play()
 													end
@@ -56665,7 +56737,7 @@ return (function(...)
 														local contentHeight = popupLayout
 																and popupLayout.AbsoluteContentSize.Y
 															or 92
-														local height = math.max(32, contentHeight + 6)
+														local height = math.max(24, contentHeight + 4)
 														cosmetic_ui_ref.mode_popup_tween = tween_service:Create(
 															gui_c,
 															TweenInfo.new(
@@ -56875,6 +56947,7 @@ return (function(...)
 												if pcall(HubState.cosmetic_ui_build) then
 													if HubState.cosmetic_ui.gui then
 														HubState.cosmetic_ui.gui.Enabled = true
+														task.defer(HubState.cosmetic_ui_prebuild)
 														pcall(HubState.cosmetic_ui_order_held)
 														pcall(HubState.cosmetic_ui_fit)
 													end
@@ -57034,7 +57107,7 @@ new("Frame", {
     Parent = delete_button,
 })
 
-new("TextLabel", {
+local delete_label = new("TextLabel", {
     BackgroundTransparency = 1,
     FontFace = FONT_LIGHT,
     Position = UDim2.fromOffset(31, 0),
@@ -57048,8 +57121,19 @@ new("TextLabel", {
 })
 
 local delete_target
+local delete_armed = false
+local delete_token = 0
+
+local function reset_delete_confirm()
+    delete_armed = false
+    delete_token += 1
+    delete_label.Text = "delete song"
+    delete_label.FontFace = FONT_LIGHT
+    delete_button.BackgroundTransparency = 1
+end
 
 local function close_delete_menu()
+    reset_delete_confirm()
     delete_target = nil
     delete_menu.Visible = false
 end
@@ -57184,6 +57268,8 @@ end
 local function show_delete_menu(record)
     if touch or not record or not record.row then return end
 
+    reset_delete_confirm()
+
     delete_target = record
 
     local camera = workspace.CurrentCamera
@@ -57202,6 +57288,27 @@ local function show_delete_menu(record)
 end
 
 delete_button.Activated:Connect(function()
+    if not delete_armed then
+        delete_armed = true
+        delete_token += 1
+
+        local token = delete_token
+
+        delete_label.Text = "are you sure?"
+        delete_label.FontFace = FONT
+        delete_button.BackgroundColor3 = Color3.fromRGB(255, 95, 95)
+        delete_button.BackgroundTransparency = 0.82
+
+        task.delay(1, function()
+            if delete_armed and delete_token == token then
+                reset_delete_confirm()
+            end
+        end)
+
+        return
+    end
+
+    reset_delete_confirm()
     delete_song(delete_target)
 end)
 
@@ -65313,3 +65420,4 @@ end
 		end
 	end
 end)(...)
+-- frxcture wuz here
