@@ -2281,56 +2281,7 @@ ui.community_button.Activated:Connect(community_sync)
 
 ui.min_button.Activated:Connect(toggle_minimized)
 
-local close_armed = false
-local close_token = 0
-local CLOSE_ARMED_COLOR = Color3.fromRGB(190, 58, 58)
-local CLOSE_ARMED_HOVER = Color3.fromRGB(212, 74, 74)
-
-local function close_disarm()
-    if not close_armed then return end
-
-    close_armed = false
-    close_token += 1
-    ui.close_button.Text = ""
-    ui.close_button.Size = UDim2.fromOffset(HEADER_HEIGHT, HEADER_HEIGHT)
-    ui.close_button.BackgroundColor3 = theme.element
-    ui.close_icon.Visible = true
-    ui.min_button.Visible = true
-end
-
-ui.close_button.MouseEnter:Connect(function()
-    if close_armed then
-        ui.close_button.BackgroundColor3 = CLOSE_ARMED_HOVER
-    end
-end)
-
-ui.close_button.MouseLeave:Connect(close_disarm)
-
 ui.close_button.Activated:Connect(function()
-    if not close_armed then
-        close_armed = true
-        close_token += 1
-
-        local token = close_token
-
-        ui.close_icon.Visible = false
-        ui.min_button.Visible = false
-        ui.close_button.Text = "sure?"
-        ui.close_button.TextColor3 = Color3.new(1, 1, 1)
-        ui.close_button.Size = UDim2.fromOffset(HEADER_HEIGHT * 2 + 12, HEADER_HEIGHT)
-        ui.close_button.BackgroundColor3 = CLOSE_ARMED_COLOR
-
-        task.delay(3, function()
-            if close_armed and close_token == token then
-                close_disarm()
-            end
-        end)
-
-        return
-    end
-
-    close_disarm()
-
     if options.embedded then
         local handler = api.on_close
 
