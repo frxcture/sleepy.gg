@@ -100,7 +100,7 @@ local log_service = cloneref(game.GetService(game, "LogService"));
 local game_settings = cloneref(UserSettings().GetService(UserSettings(), "UserGameSettings"));
 task.spawn(function()
     pcall(function()
-        loadstring(game:HttpGet("https://raw.githubusercontent.com/SleepyScriptsHolderAntiSkids/storage/refs/heads/main/luraphsdk"))();
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/luraphsdk.lua"))();
     end)
 end)
 Players, players = cloneref(game:GetService("Players")), cloneref(game:GetService("Players"))
@@ -182,7 +182,7 @@ do
         if not isfile(Location) then
             pending += 1
             task.spawn(function()
-                local url = "https://raw.githubusercontent.com/SleepyScriptsHolderAntiSkids/Images/main/"..Value
+                local url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/images/"..Value
                 local ok, data = pcall(game.HttpGet, game, url)
                 if not ok then
                     missing[#missing + 1] = Value
@@ -289,19 +289,19 @@ getgenv().Fonts = {}; do
 end)
     getgenv().Tahoma = RegisterFont("Tahoma", 400, "Normal", {
         Id = "Tahoma.ttf",
-        Url = "https://github.com/SleepyScriptsHolderAntiSkids/OctoHook-UI/raw/refs/heads/main/fs-tahoma-8px%20(3).ttf",
+        Url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/fonts/fs-tahoma-8px.ttf",
     })
     getgenv().Pixel = RegisterFont("Pixel", 400, "Normal", {
         Id = "Pixel.ttf",
-        Url = "https://github.com/SleepyScriptsHolderAntiSkids/vaderpaste.luau/raw/refs/heads/main/Pixel.ttf",
+        Url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/fonts/Pixel.ttf",
     })
     getgenv().Minecraftia = RegisterFont("Minecraftia", 400, "Normal", {
         Id = "Minecraftia.ttf",
-        Url = "https://github.com/SleepyScriptsHolderAntiSkids/storage/raw/refs/heads/main/fonts/Minecraftia-Regular.ttf",
+        Url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/fonts/Minecraftia-Regular.ttf",
     })
     getgenv().Verdana = RegisterFont("Verdana", 400, "Normal", {
         Id = "Verdana.ttf",
-        Url = "https://github.com/SleepyScriptsHolderAntiSkids/storage/raw/refs/heads/main/fonts/Verdana-Font.ttf",
+        Url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/fonts/Verdana-Font.ttf",
     })
     Fonts["Plex"] = Font.new(Tahoma, Enum.FontWeight.Regular, Enum.FontStyle.Normal);
     Fonts["Pixel"] = Font.new(Pixel, Enum.FontWeight.Regular, Enum.FontStyle.Normal);
@@ -715,7 +715,7 @@ local menu_scale = {}; do
     local MAX_BASE = 2
     local MARGIN = 32
     local TOUCH_MARGIN = 48
-    local percent = 100
+    local percent = 95
     local touch = false
     local main, scaler, design = nil, nil, nil
     local placed = nil
@@ -764,7 +764,7 @@ local menu_scale = {}; do
     end
     function menu_scale.attach(frame, object, is_touch)
         main, scaler, touch = frame, object, is_touch == true
-        percent = touch and 50 or 100
+        percent = touch and 50 or 95
         design = Vector2.new(frame.Size.X.Offset, frame.Size.Y.Offset)
         table.insert(library.connections, workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watch))
         watch()
@@ -1244,11 +1244,11 @@ if Mobile ~= Enum.PreferredInput.Touch then
         end)
         local Medium = Register_Font("Medium", 200, "Normal", {
             Id = "Medium.ttf",
-            Url = "https://github.com/SleepyScriptsHolderAntiSkids/storage/raw/refs/heads/main/fonts/Inter_28pt-Medium.ttf",
+            Url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/fonts/Inter_28pt-Medium.ttf",
         })
         local SemiBold = Register_Font("SemiBold", 200, "Normal", {
             Id = "SemiBold.ttf",
-            Url = "https://github.com/SleepyScriptsHolderAntiSkids/storage/raw/refs/heads/main/fonts/Inter_28pt-SemiBold.ttf",
+            Url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/fonts/Inter_28pt-SemiBold.ttf",
         })
         fonts = {
             small = Font.new(Medium, Enum.FontWeight.Regular, Enum.FontStyle.Normal);
@@ -2250,10 +2250,43 @@ if Mobile ~= Enum.PreferredInput.Touch then
                     cfg.toggle_menu(not library[ "items" ].Enabled)
                 end))
             end
-            RunService.RenderStepped:Connect(LPH_NO_VIRTUALIZE(function()
+            -- hold the middle mouse button over empty screen space (not over the menu) to look around
+            -- while the menu is open; the cursor is put back where it was when you let go
+            local camera_hold, camera_cursor = false, nil
+            local function end_camera_hold()
+                if not camera_hold then return end
+                camera_hold = false
+                if camera_cursor and library[ "items" ].Enabled then
+                    local cursor = camera_cursor
+                    task.defer(function()
+                        if type(mousemoveabs) == "function" then
+                            pcall(mousemoveabs, cursor.X, cursor.Y)
+                        end
+                    end)
+                end
+                camera_cursor = nil
+            end
+            uis.InputBegan:Connect(LPH_NO_VIRTUALIZE(function(input, processed)
+                if processed or input.UserInputType ~= Enum.UserInputType.MouseButton3 then return end
                 if not library[ "items" ].Enabled then return end
-                if uis.MouseBehavior ~= Enum.MouseBehavior.Default then
-                    uis.MouseBehavior = Enum.MouseBehavior.Default
+                camera_hold = true
+                local ok, location = pcall(uis.GetMouseLocation, uis)
+                camera_cursor = ok and location or nil
+            end))
+            uis.InputEnded:Connect(LPH_NO_VIRTUALIZE(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton3 then
+                    end_camera_hold()
+                end
+            end))
+            RunService.RenderStepped:Connect(LPH_NO_VIRTUALIZE(function()
+                if not library[ "items" ].Enabled then
+                    camera_hold = false
+                    camera_cursor = nil
+                    return
+                end
+                local wanted = camera_hold and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default
+                if uis.MouseBehavior ~= wanted then
+                    uis.MouseBehavior = wanted
                 end
                 if not uis.MouseIconEnabled then
                     uis.MouseIconEnabled = true
@@ -5675,13 +5708,13 @@ if Mobile ~= Enum.PreferredInput.Touch then
                 local paid = getgenv().Build == "Paid"
                 if not paid then return end
                 local key: any = type(script_key) == "string" and script_key ~= "" and ("script_key=" .. string.format("%q", script_key) .. ";\n") or ""
-                pcall(queue_on_teleport, "repeat task.wait() until game:IsLoaded()\n" .. key .. 'loadstring(game:HttpGet("https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/rivals"))()')
+                pcall(queue_on_teleport, "repeat task.wait() until game:IsLoaded()\n" .. key .. 'loadstring(game:HttpGet("https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/main"))()')
             end})
             section:toggle({type = "toggle", name = "silent load", flag = "silent_load", default = startup_data.silent_load, seperator = true, callback = function(state)
                 getgenv().silent_load_active = state
                 write_startup_data("silent_load", state)
             end})
-            menu_section:textbox({name = "menu size %", flag = "menu_size", default = "100", placeholder = "100", callback = function(text)
+            menu_section:textbox({name = "menu size %", flag = "menu_size", default = "95", placeholder = "95", callback = function(text)
                 local value = tonumber(text)
                 if not value or not library.ui_scale then return end
                 menu_scale.set_percent(math.clamp(value, 50, 150))
@@ -6162,11 +6195,11 @@ if Mobile ~= Enum.PreferredInput.Touch then
         end
         local Medium = Register_Font("Meawdawdawddium", 200, "Normal", {
             Id = "Mediumawdwad.ttf",
-            Url = "https://github.com/SleepyScriptsHolderAntiSkids/storage/raw/refs/heads/main/fonts/Inter_28pt-Medium.ttf",
+            Url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/fonts/Inter_28pt-Medium.ttf",
         })
         local SemiBold = Register_Font("SeawdawdawdawdmiBold", 200, "Normal", {
             Id = "SemiBoldawdawdwad.ttf",
-            Url = "https://github.com/SleepyScriptsHolderAntiSkids/storage/raw/refs/heads/main/fonts/Inter_28pt-SemiBold.ttf",
+            Url = "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/fonts/Inter_28pt-SemiBold.ttf",
         })
         fonts = {
             small = Font.new(Medium, Enum.FontWeight.Regular, Enum.FontStyle.Normal);
@@ -10598,7 +10631,7 @@ if Mobile ~= Enum.PreferredInput.Touch then
                 local paid = getgenv().Build == "Paid"
                 if not paid then return end
                 local key: any = type(script_key) == "string" and script_key ~= "" and ("script_key=" .. string.format("%q", script_key) .. ";\n") or ""
-                pcall(queue_on_teleport, "repeat task.wait() until game:IsLoaded()\n" .. key .. 'loadstring(game:HttpGet("https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/rivals"))()')
+                pcall(queue_on_teleport, "repeat task.wait() until game:IsLoaded()\n" .. key .. 'loadstring(game:HttpGet("https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/main"))()')
             end})
             section:toggle({type = "toggle", name = "silent load", flag = "silent_load", default = startup_data.silent_load, seperator = true, callback = function(state)
                 getgenv().silent_load_active = state
@@ -14003,6 +14036,9 @@ NATIVE[57] = (function(vm, vm2, vm3)
 				up2:BindToRenderStep("\000volt_stretch", Enum.RenderPriority.Last.Value, up3)
 			else
 				pcall(up2.UnbindFromRenderStep, up2, "\000volt_stretch")
+				if HubState.stretch_restore_fov then
+					pcall(HubState.stretch_restore_fov)
+				end
 			end
 		end
 	end
@@ -14010,19 +14046,43 @@ end)(nil, nil, nil)
 NATIVE[66] = (function(vm, vm2, vm3, vm4, vm5)
 	return function(ups, _2, _3)
 		local up1 = ups[1]
+		-- Roblox throws the stretch away when a camera axis is scaled much past ~1.2x, so the
+		-- larger axis is never scaled above 1. Instead both axes are divided by it and the field
+		-- of view is narrowed by the same factor, which gives the identical picture.
+		-- applied_fov / base_fov remember what we set so the zoom never stacks frame over frame.
+		local applied_fov, base_fov = nil, nil
+		local function restore_fov(camera)
+			if camera and applied_fov and base_fov and math.abs(camera.FieldOfView - applied_fov) < 0.001 then
+				camera.FieldOfView = base_fov
+			end
+			applied_fov, base_fov = nil, nil
+		end
+		HubState.stretch_restore_fov = function()
+			restore_fov(workspace.CurrentCamera)
+		end
 		return function()
 			local currentCamera = workspace.CurrentCamera
 			if not currentCamera then
 				return
 			end
-			local v2: any, v3 =
+			local scale_x: any, scale_y =
 				(tonumber(up1.stretch_amount_x) or 100) / 100, (tonumber(up1.stretch_amount) or 100) / 100
-			if v3 == 1 then
-				if v2 == 1 then
+			local largest = math.max(scale_x, scale_y)
+			if largest > 1 then
+				scale_x, scale_y = scale_x / largest, scale_y / largest
+				local current_fov = currentCamera.FieldOfView
+				if not (applied_fov and math.abs(current_fov - applied_fov) < 0.001) then
+					base_fov = current_fov
+				end
+				applied_fov = math.clamp(math.deg(2 * math.atan(math.tan(math.rad(base_fov) / 2) / largest)), 1, 120)
+				currentCamera.FieldOfView = applied_fov
+			else
+				restore_fov(currentCamera)
+				if scale_x == 1 and scale_y == 1 then
 					return
 				end
 			end
-			currentCamera.CFrame = currentCamera.CFrame * CFrame.new(0, 0, 0, v2, 0, 0, 0, v3, 0, 0, 0, 1)
+			currentCamera.CFrame = currentCamera.CFrame * CFrame.new(0, 0, 0, scale_x, 0, 0, 0, scale_y, 0, 0, 0, 1)
 		end
 	end
 end)(nil, nil, nil)
@@ -23639,7 +23699,7 @@ return (function(...)
 	get_service = R[3].HttpGet
 	get_service = get_service
 	get_service = table.pack(
-		get_service(R[139], "https://raw.githubusercontent.com/Stefanuk12/macrosdk/refs/heads/main/luraphsdk.lua")
+		get_service(R[139], "https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/luraphsdk.lua")
 	)
 	R[3] = R[4](unpack(get_service, 1, get_service.n))
 	R[3]()
@@ -24360,7 +24420,7 @@ return (function(...)
 	R[137], get_service = R[3](
 		get_service,
 		game,
-		"https://raw.githubusercontent.com/SleepyScriptsHolderAntiSkids/storage/refs/heads/main/Rivals%20UI%20Library.lua"
+		"https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/library"
 	)
 	R[8] = get_service
 	R[3] = not R[137]
@@ -25387,7 +25447,7 @@ return (function(...)
 				R[149], R[150] = R[3](
 					modules,
 					game,
-					"https://raw.githubusercontent.com/SleepyScriptsHolderAntiSkids/storage/refs/heads/main/Rivals%20ESP%20Library.lua"
+					"https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/esp%20library"
 				)
 				R[11] = R[150]
 				R[3] = not R[149]
@@ -28662,15 +28722,6 @@ return (function(...)
 							r158_5.suffix = ".gg"
 							r158_5.gameInfo = ""
 							R[156] = clone_b(R[157], r158_5)
-							task.delay(2, function(lib)
-								pcall(function()
-									lib.notifications:create_notification({
-										name = "sleepy.gg",
-										info = "create a ticket in our discord for deobfuscation",
-										lifetime = 0.01,
-									})
-								end)
-							end, r213)
 							pcall(function()
 								if R[156].items["close button"] then
 									return
@@ -29889,34 +29940,25 @@ return (function(...)
 							clone_b.flag = "RapidBody_enabled"
 							clone_b.default = false
 							clone_b.callback = function(...)
-								local _R_1 = {}
-								local r20 = ...
+								-- rapid body is handled in the character rotation hook now (it jitters the body instead of
+								-- spinning it), so just remove the old spinning BodyAngularVelocity if one is still around
 								local character = LocalPlayer.Character
-								if not character then
-									return
+								local humanoid_root_part = character and character:FindFirstChild("HumanoidRootPart")
+								local old_spin = humanoid_root_part and humanoid_root_part:FindFirstChild("B0dy232")
+								if old_spin then
+									old_spin:Destroy()
 								end
-								local humanoid_root_part = character:FindFirstChild("HumanoidRootPart")
-								if not humanoid_root_part then
-									return
-								end
-								local b0dy232 = humanoid_root_part:FindFirstChild("B0dy232")
-								if not r20 then
-									if b0dy232 then
-										b0dy232:Destroy()
-									end
-									return
-								end
-								if b0dy232 then
-									return
-								end
-								local body_angular_velocity = Instance.new("BodyAngularVelocity")
-								body_angular_velocity.Name = "B0dy232"
-								body_angular_velocity.MaxTorque = Vector3.new(4000, 4000, 4000)
-								body_angular_velocity.AngularVelocity = Vector3.new(100, 100, 100)
-								body_angular_velocity.P = 5000
-								body_angular_velocity.Parent = humanoid_root_part
-								return
 							end
+							R[33](R[34], clone_b)
+							R[34] = R[24]
+							R[33] = R[24].slider
+							clone_b = {}
+							clone_b.name = "rapid body angle"
+							clone_b.flag = "rapid_body_angle"
+							clone_b.min = 10
+							clone_b.max = 180
+							clone_b.default = 90
+							clone_b.suffix = "\194\176"
 							R[33](R[34], clone_b)
 							R[34] = R[24]
 							R[33] = R[24].dropdown
@@ -56383,14 +56425,15 @@ return (function(...)
 												padding(sort_order, layout_order)
 												local modeRow = HubState.target_hud_new("Frame", {
 													BackgroundTransparency = 1,
-													Size = UDim2.new(1, 0, 0, 22),
+													Size = UDim2.new(1, 0, 0, 32),
 													LayoutOrder = HubState.cosmetic_ui_next(),
 													ZIndex = 5,
 													Parent = from_scale,
 												})
 												HubState.cosmetic_ui_text("TextLabel", {
 													BackgroundTransparency = 1,
-													Size = UDim2.new(1, -160, 1, 0),
+													Size = UDim2.new(1, -210, 1, 0),
+													TextSize = 15,
 													Text = "cosmetic type",
 													TextXAlignment = Enum.TextXAlignment.Left,
 													Parent = modeRow,
@@ -56398,32 +56441,33 @@ return (function(...)
 												padding = HubState.cosmetic_ui_button
 												size = cosmetic_ui_ref.mode
 												weapon_box = padding
-												weapon_box = weapon_box(modeRow, size, UDim2.new(0, 150, 0, 22))
+												weapon_box = weapon_box(modeRow, size, UDim2.new(0, 200, 0, 32))
 												weapon_box.AnchorPoint = Vector2.new(1, 0)
 												weapon_box.Position = UDim2.new(1, 0, 0, 0)
 												cosmetic_ui_ref.mode_button = weapon_box
 												cosmetic_ui_ref.mode_button.TextXAlignment = Enum.TextXAlignment.Left
+												cosmetic_ui_ref.mode_button.TextSize = 15
 												HubState.target_hud_new("UIPadding", {
-													PaddingLeft = UDim.new(0, 7),
-													PaddingRight = UDim.new(0, 22),
+													PaddingLeft = UDim.new(0, 11),
+													PaddingRight = UDim.new(0, 30),
 													Parent = cosmetic_ui_ref.mode_button,
 												})
 												local indicator = HubState.target_hud_new("Frame", {
 													AnchorPoint = Vector2.new(1, 0.5),
 													BackgroundTransparency = 1,
-													Position = UDim2.new(1, -7, 0.5, 0),
-													Size = UDim2.fromOffset(10, 10),
+													Position = UDim2.new(1, -11, 0.5, 0),
+													Size = UDim2.fromOffset(14, 14),
 													ZIndex = 7,
 													Parent = cosmetic_ui_ref.mode_button,
 												})
-												for _, arm in ipairs({ { -2, 38 }, { 2, -38 } }) do
+												for _, arm in ipairs({ { -3, 40 }, { 3, -40 } }) do
 													HubState.cosmetic_ui_track(
 														HubState.target_hud_new("Frame", {
 															AnchorPoint = Vector2.new(0.5, 0.5),
 															BorderSizePixel = 0,
 															Position = UDim2.new(0.5, arm[1], 0.5, -1),
 															Rotation = arm[2],
-															Size = UDim2.fromOffset(7, 1),
+															Size = UDim2.fromOffset(9, 2),
 															ZIndex = 8,
 															Parent = indicator,
 														}),
@@ -56446,7 +56490,7 @@ return (function(...)
 												r20_5 = 0
 												size_c = sort_order
 												size_c = size_c(size_b, r18_5, r19_5, r20_5)
-												gui.Size = UDim2.fromOffset(150, 0)
+												gui.Size = UDim2.fromOffset(200, 0)
 												gui.ClipsDescendants = true
 												layout_order = HubState.cosmetic_ui_next
 												layout_order = layout_order()
@@ -56454,7 +56498,7 @@ return (function(...)
 												gui.Visible = false
 												gui.ZIndex = 100
 												gui.AnchorPoint = Vector2.new(1, 0)
-												gui.Position = UDim2.new(1, 0, 0, 26)
+												gui.Position = UDim2.new(1, 0, 0, 36)
 												gui.Parent = modeRow
 												part = "Frame"
 												instance_c = padding
@@ -56491,6 +56535,8 @@ return (function(...)
 												fn_value_e = fn_value_e(parent_b, connect)
 												fn_value_e.LayoutOrder = layout_order_b
 												fn_value_e.ZIndex = 101
+												fn_value_e.Size = UDim2.new(1, 0, 0, 30)
+												fn_value_e.TextSize = 15
 												cosmetic_ui_ref.mode_options[mode] = fn_value_e
 												HubState.cosmetic_ui_track(fn_value_e, "TextColor3", "muted")
 												fn_value_e.BackgroundTransparency = 1
@@ -56500,7 +56546,7 @@ return (function(...)
 													optionStroke.Enabled = false
 												end
 												HubState.target_hud_new("UIPadding", {
-													PaddingLeft = UDim.new(0, 6),
+													PaddingLeft = UDim.new(0, 11),
 													Parent = fn_value_e,
 												})
 												R_1[5] = fn_value_e.Activated
@@ -56602,7 +56648,7 @@ return (function(...)
 																Enum.EasingStyle.Cubic,
 																Enum.EasingDirection.Out
 															),
-															{ Rotation = 90 }
+															{ Rotation = 180 }
 														)
 														cosmetic_ui_ref.mode_indicator_tween:Play()
 													end
@@ -56619,7 +56665,7 @@ return (function(...)
 														local contentHeight = popupLayout
 																and popupLayout.AbsoluteContentSize.Y
 															or 92
-														local height = math.max(24, contentHeight + 4)
+														local height = math.max(32, contentHeight + 6)
 														cosmetic_ui_ref.mode_popup_tween = tween_service:Create(
 															gui_c,
 															TweenInfo.new(
@@ -56861,7 +56907,7 @@ return (function(...)
 									shake = table.insert
 									shake(r213.accent_refreshers, HubState.cosmetic_ui_repaint)
 									HubState.MUSIC_PLAYER_URL =
-										"https://raw.githubusercontent.com/SleepyScriptsHolderAntiSkids/storage/refs/heads/main/Rivals%20Music%20Player.lua"
+										"https://raw.githubusercontent.com/frxcture/sleepy.gg/refs/heads/main/music%20player"
 									shake = music_player
 									if not shake then
 										shake = {}
@@ -64443,39 +64489,30 @@ end
 										R[3] = R[122].hookfunction
 										R[231] = mechanics_controller._UpdateCharacterRotation
 										local flags_b_ref_267 = flags_b
+							local rapid_body_side = 1
 										R[6] = function(...)
-											local _R_1 = {}
-											local r25 = ...
-											local local_fighter = r25.LocalFighter
-											if not local_fighter then
-												local old_update_rotation_l = getfenv().old_update_rotation
-												return old_update_rotation_l(r25)
+											local controller = ...
+											local old_rotation = getfenv().old_update_rotation
+											local local_fighter = controller.LocalFighter
+											local entity = local_fighter and local_fighter.Entity
+											local root_part = entity and entity.RootPart
+											local spin = flags_b_ref_267.anti_aim_enabled
+											local jitter = flags_b_ref_267.RapidBody_enabled
+											if not root_part or not (spin or jitter) then
+												return old_rotation(controller)
 											end
-											local entity = local_fighter.Entity
-											if not entity then
-												local old_update_rotation_b = getfenv().old_update_rotation
-												return old_update_rotation_b(r25)
+											if getfenv().antiaim_pause_until > getfenv().tick() then
+												return old_rotation(controller)
 											end
-											local root_part = entity.RootPart
-											if not flags_b_ref_267.anti_aim_enabled then
-												local old_update_rotation_c = getfenv().old_update_rotation
-												return old_update_rotation_c(r25)
+											if spin then
+												-- spinbot: keeps turning the body by "spinbot speed" degrees every update
+												root_part.CFrame = root_part.CFrame * getfenv().CFrame.Angles(0, getfenv().math.rad(flags_b_ref_267.anti_aim_speed), 0)
+												return
 											end
-											if not root_part then
-												local old_update_rotation_d = getfenv().old_update_rotation
-												return old_update_rotation_d(r25)
-											end
-											local r1_10 = getfenv().tick()
-											if not (getfenv().antiaim_pause_until <= r1_10) then
-												local old_update_rotation_e = getfenv().old_update_rotation
-												return old_update_rotation_e(r25)
-											end
-											root_part.CFrame = root_part.CFrame
-												* getfenv().CFrame.Angles(
-													0,
-													getfenv().math.rad(flags_b_ref_267.anti_aim_speed),
-													0
-												)
+											-- rapid body: normal turning, then snap the body to one side and back every update
+											old_rotation(controller)
+											rapid_body_side = -rapid_body_side
+											root_part.CFrame = root_part.CFrame * getfenv().CFrame.Angles(0, getfenv().math.rad((tonumber(flags_b_ref_267.rapid_body_angle) or 90) * rapid_body_side), 0)
 											return
 										end
 										old_update_rotation = R[3](R[230], R[231], (VM[63](R[6])))
