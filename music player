@@ -500,6 +500,27 @@ local function outline(parent, key)
     return new("UIStroke", {Color = key or "outline", ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = parent})
 end
 
+local function icon_bar(parent, width, height, rotation, key, radius)
+    local bar = new("Frame", {BackgroundColor3 = key, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = rotation or 0, Size = UDim2.fromOffset(width, height), ZIndex = 4, Parent = parent})
+
+    corner(bar, radius or 1)
+
+    return bar
+end
+
+local function icon_triangle(parent, direction, width, height, key, offset_x)
+    local holder = new("Frame", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, offset_x or 0, 0.5, 0), Size = UDim2.fromOffset(width, height), ZIndex = 4, Parent = parent})
+
+    for column = 0, width - 1 do
+        local fraction = (column + 0.5) / width
+        local tall = direction == "right" and (1 - fraction) or fraction
+
+        new("Frame", {BackgroundColor3 = key, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, column, 0.5, 0), Size = UDim2.fromOffset(2, math.max(1, height * tall)), ZIndex = 4, Parent = holder})
+    end
+
+    return holder
+end
+
 local function enum_font(name)
     local ok, font = pcall(function()
         return Font.fromEnum(Enum.Font[name])
@@ -528,7 +549,6 @@ end
 
 local FONT = typeof(options.font) == "Font" and options.font or load_font("SemiBold", "BuilderSansMedium")
 local FONT_LIGHT = typeof(options.font_light) == "Font" and options.font_light or load_font("Medium", "BuilderSans")
-local FONT_ICON = enum_font("BuilderSansBold")
 
 local gui = Instance.new("ScreenGui")
 
@@ -617,11 +637,21 @@ corner(ui.live_dot, 3)
 ui.title = new("TextLabel", {BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -(HEADER_HEIGHT * 2 + 144), 1, 0), FontFace = FONT, Text = "Music Player", TextColor3 = "text", TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = ui.header})
 
 ui.count_label = new("TextLabel", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -(HEADER_HEIGHT * 2 + 14), 0, 0), Size = UDim2.new(0, 110, 1, 0), FontFace = FONT_LIGHT, Text = "", TextColor3 = "muted", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 2, Parent = ui.header})
-ui.close_button = new("TextButton", {AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(HEADER_HEIGHT, HEADER_HEIGHT), BackgroundColor3 = "element", Text = "×", FontFace = FONT_ICON, TextSize = 16, TextColor3 = "muted", ZIndex = 3, Parent = ui.header})
-ui.min_button = new("TextButton", {AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(HEADER_HEIGHT + 6), 0.5, 0), Size = UDim2.fromOffset(HEADER_HEIGHT, HEADER_HEIGHT), BackgroundColor3 = "element", Text = "–", FontFace = FONT_ICON, TextSize = 16, TextColor3 = "muted", ZIndex = 3, Parent = ui.header})
+ui.close_button = new("TextButton", {AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(HEADER_HEIGHT, HEADER_HEIGHT), BackgroundColor3 = "element", BorderSizePixel = 0, Text = "", FontFace = FONT, TextSize = 11, TextColor3 = "muted", ZIndex = 3, Parent = ui.header})
+ui.min_button = new("TextButton", {AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(HEADER_HEIGHT + 6), 0.5, 0), Size = UDim2.fromOffset(HEADER_HEIGHT, HEADER_HEIGHT), BackgroundColor3 = "element", BorderSizePixel = 0, Text = "", FontFace = FONT, TextSize = 11, TextColor3 = "muted", ZIndex = 3, Parent = ui.header})
 
 corner(ui.close_button, 5)
+
+ui.close_icon = new("Frame", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = ui.close_button})
+
+icon_bar(ui.close_icon, 11, 2, 45, "muted")
+icon_bar(ui.close_icon, 11, 2, -45, "muted")
 corner(ui.min_button, 5)
+
+icon_bar(ui.min_button, 10, 2, 0, "muted")
+
+ui.min_plus = icon_bar(ui.min_button, 2, 10, 0, "muted")
+ui.min_plus.Visible = false
 
 ui.divider = new("Frame", {BackgroundColor3 = "accent", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), LayoutOrder = next_order(), Parent = ui.window})
 
@@ -695,23 +725,23 @@ end
 
 ui.prev_button, ui.prev_scale = control_button(34, 1)
 
-new("Frame", {BackgroundColor3 = "text", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, -6, 0.5, 0), Size = UDim2.fromOffset(2, 11), Parent = ui.prev_button})
-new("TextLabel", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 2, 0.5, 0), Size = UDim2.fromOffset(14, 14), FontFace = FONT_ICON, Text = "◀", TextColor3 = "text", TextSize = 13, Parent = ui.prev_button})
+icon_bar(ui.prev_button, 2, 11, 0, "text", 1).Position = UDim2.new(0.5, -5, 0.5, 0)
+icon_triangle(ui.prev_button, "left", 9, 12, "text", 2)
 
 ui.play_button, ui.play_scale = control_button(42, 2, "accent")
-ui.play_icon = new("TextLabel", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 2, 0.5, 0), Size = UDim2.fromOffset(20, 20), FontFace = FONT_ICON, Text = "▶", TextColor3 = "background", TextSize = 18, Parent = ui.play_button})
+ui.play_icon = icon_triangle(ui.play_button, "right", 12, 15, "background", 1)
 ui.pause_icon = new("Frame", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(12, 14), Visible = false, Parent = ui.play_button})
 
 for index = 0, 1 do
-    local bar = new("Frame", {BackgroundColor3 = "background", BorderSizePixel = 0, Position = UDim2.fromOffset(index * 8, 0), Size = UDim2.fromOffset(4, 14), Parent = ui.pause_icon})
+    local bar = new("Frame", {BackgroundColor3 = "background", BorderSizePixel = 0, Position = UDim2.fromOffset(index * 8, 0), Size = UDim2.fromOffset(4, 14), ZIndex = 4, Parent = ui.pause_icon})
 
-    corner(bar, 1)
+    corner(bar, 2)
 end
 
 ui.next_button, ui.next_scale = control_button(34, 3)
 
-new("TextLabel", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, -2, 0.5, 0), Size = UDim2.fromOffset(14, 14), FontFace = FONT_ICON, Text = "▶", TextColor3 = "text", TextSize = 13, Parent = ui.next_button})
-new("Frame", {BackgroundColor3 = "text", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 6, 0.5, 0), Size = UDim2.fromOffset(2, 11), Parent = ui.next_button})
+icon_triangle(ui.next_button, "right", 9, 12, "text", -2)
+icon_bar(ui.next_button, 2, 11, 0, "text", 1).Position = UDim2.new(0.5, 5, 0.5, 0)
 
 ui.volume_row = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, SLIDER_HEIGHT), LayoutOrder = next_order(), Parent = ui.window})
 ui.mute_button = new("TextButton", {AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.new(0, 58, 1, 0), FontFace = FONT_LIGHT, Text = "volume", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = ui.volume_row})
@@ -1201,7 +1231,7 @@ local function apply_minimized()
     ui.window.Size = UDim2.fromOffset(minimized and MINI_WIDTH or WIDTH, 0)
     ui.window_padding.PaddingBottom = UDim.new(0, minimized and 10 or 12)
     ui.count_label.Visible = not minimized
-    ui.min_button.Text = minimized and "+" or "–"
+    ui.min_plus.Visible = minimized
     ui.title.Size = UDim2.new(1, minimized and -(HEADER_HEIGHT * 2 + 28) or -(HEADER_HEIGHT * 2 + 144), 1, 0)
 
     if minimized then
@@ -2251,7 +2281,56 @@ ui.community_button.Activated:Connect(community_sync)
 
 ui.min_button.Activated:Connect(toggle_minimized)
 
+local close_armed = false
+local close_token = 0
+local CLOSE_ARMED_COLOR = Color3.fromRGB(190, 58, 58)
+local CLOSE_ARMED_HOVER = Color3.fromRGB(212, 74, 74)
+
+local function close_disarm()
+    if not close_armed then return end
+
+    close_armed = false
+    close_token += 1
+    ui.close_button.Text = ""
+    ui.close_button.Size = UDim2.fromOffset(HEADER_HEIGHT, HEADER_HEIGHT)
+    ui.close_button.BackgroundColor3 = theme.element
+    ui.close_icon.Visible = true
+    ui.min_button.Visible = true
+end
+
+ui.close_button.MouseEnter:Connect(function()
+    if close_armed then
+        ui.close_button.BackgroundColor3 = CLOSE_ARMED_HOVER
+    end
+end)
+
+ui.close_button.MouseLeave:Connect(close_disarm)
+
 ui.close_button.Activated:Connect(function()
+    if not close_armed then
+        close_armed = true
+        close_token += 1
+
+        local token = close_token
+
+        ui.close_icon.Visible = false
+        ui.min_button.Visible = false
+        ui.close_button.Text = "sure?"
+        ui.close_button.TextColor3 = Color3.new(1, 1, 1)
+        ui.close_button.Size = UDim2.fromOffset(HEADER_HEIGHT * 2 + 12, HEADER_HEIGHT)
+        ui.close_button.BackgroundColor3 = CLOSE_ARMED_COLOR
+
+        task.delay(3, function()
+            if close_armed and close_token == token then
+                close_disarm()
+            end
+        end)
+
+        return
+    end
+
+    close_disarm()
+
     if options.embedded then
         local handler = api.on_close
 
