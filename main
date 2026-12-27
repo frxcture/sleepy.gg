@@ -15310,8 +15310,13 @@ NATIVE[1301] = (function(vm, vm2, vm3, vm4)
 		local up1 = ups[1]
 		return function(arg1, arg2)
 			local v1, v2: any = arg1:ToOrientation()
-			arg1 = utf8.char(math.clamp(math.floor(v1 % 6.283185307179586 / 3.141592653589793 / 2 * 256 + 0.5), 0, 255))
-				.. utf8.char(math.clamp(math.floor(v2 % 6.283185307179586 / 3.141592653589793 / 2 * 256 + 0.5), 0, 255))
+			local function angle_byte(angle)
+				if angle ~= angle or angle == math.huge or angle == -math.huge then
+					return 0
+				end
+				return math.clamp(math.floor(angle % 6.283185307179586 / 3.141592653589793 / 2 * 256 + 0.5), 0, 255)
+			end
+			arg1 = utf8.char(angle_byte(v1)) .. utf8.char(angle_byte(v2))
 			arg1 = if arg1 == HubState.RAGE_LITE_ZERO then utf8.char(0) .. utf8.char(1) else arg1
 			if HubState.rage_lite_rotation_remote == nil then
 				v1, v2 = pcall(function()
@@ -39666,13 +39671,19 @@ return (function(...)
 																		unpack(r23, 1, r23.n)
 																	)
 																	local out = {}
+																	local fake_value: any = true
 																	if type(real) == "table" then
 																		for key: any, value in pairs(real) do
 																			out[key] = value
+																			if type(value) == "number" then
+																				fake_value = 1
+																			end
 																		end
 																	end
 																	for name in pairs(c373.fakeInventory) do
-																		out[name] = true
+																		if out[name] == nil then
+																			out[name] = fake_value
+																		end
 																	end
 																	return out
 																end
@@ -39690,6 +39701,15 @@ return (function(...)
 																local r7 = get(unpack(vj_2, 1, vj_2.n))
 																local r6_2 = {}
 																local r15 = {}
+																local template = nil
+																if type(r7) == "table" then
+																	for _, sample in ipairs(r7) do
+																		if type(sample) == "table" and type(sample.Name) == "string" then
+																			template = sample
+																			break
+																		end
+																	end
+																end
 																if type(r7) == "table" then
 																	local fn_value = ipairs
 																	local r4_5
@@ -39717,6 +39737,26 @@ return (function(...)
 																	if not r15[name_b] then
 																		local insert = table.insert
 																		local r3_2 = {}
+																		if template then
+																			for field, field_value in pairs(template) do
+																				local field_type = type(field_value)
+																				if field == "Skin" or field == "Wrap" or field == "Charm" then
+																					continue
+																				elseif field_type == "number" then
+																					r3_2[field] = 0
+																				elseif field_type == "boolean" then
+																					r3_2[field] = false
+																				elseif field_type == "table" then
+																					r3_2[field] = table.clone(field_value)
+																				elseif field_type == "string" then
+																					r3_2[field] = field_value
+																				end
+																			end
+																			local ok_meta, meta = pcall(getmetatable, template)
+																			if ok_meta and type(meta) == "table" then
+																				setmetatable(r3_2, meta)
+																			end
+																		end
 																		r3_2.Name = name_b
 																		r3_2.Level = 1
 																		r3_2.XP = 0
